@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Panel Kontrol Ramanda Online Store By: Tota</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    
+    <style>
+        :root {
+            --bg: #0b0d11;
+            --card: #161b22;
+            --accent: #9d50bb;
+            --accent-light: #6e48aa;
+            --text-main: #ffffff;
+            --text-dim: #8b949e;
+            --success: #238636;
+            --danger: #da3633;
+            --warning: #d29922;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 500px;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .hidden { display: none !important; }
+
+        /* --- Welcome Page --- */
+        #welcome-page {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+            background: radial-gradient(circle at center, #1c1427 0%, #0b0d11 100%);
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 10;
+        }
+
+        .hero-logo {
+            width: 100px; height: 100px;
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            border-radius: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            margin-bottom: 25px;
+            box-shadow: 0 0 30px rgba(157, 80, 187, 0.4);
+        }
+
+        .btn-start {
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            color: white;
+            border: none;
+            padding: 18px 50px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+        }
+
+        .btn-start:active { transform: scale(0.9); }
+
+        /* --- Dashboard --- */
+        .header-main { padding: 40px 25px 25px; text-align: center; }
+        .header-main h1 { font-size: 1.4rem; letter-spacing: -0.5px; }
+        .header-main p { color: var(--accent); font-size: 0.85rem; font-weight: 600; margin-top: 5px; }
+
+        .menu-grid { padding: 0 20px; }
+        .nav-card {
+            background: var(--card); border: 1px solid rgba(255,255,255,0.05);
+            padding: 24px; border-radius: 22px; margin-bottom: 18px;
+            display: flex; align-items: center; gap: 18px; cursor: pointer; transition: 0.3s;
+        }
+        .nav-card:active { transform: scale(0.97); background: #1f242c; }
+        .nav-icon {
+            width: 55px; height: 55px; background: rgba(157, 80, 187, 0.1);
+            color: var(--accent); border-radius: 16px;
+            display: flex; justify-content: center; align-items: center; font-size: 1.5rem;
+        }
+
+        /* --- Modals --- */
+        .ramanda-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.92); backdrop-filter: blur(15px);
+            z-index: 2000; display: flex; justify-content: center; align-items: flex-end;
+            visibility: hidden; opacity: 0; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .ramanda-modal.is-open { visibility: visible; opacity: 1; }
+
+        .modal-body {
+            width: 100%; max-width: 500px; background: var(--card);
+            border-radius: 30px 30px 0 0; padding: 35px 25px;
+            position: relative; transform: translateY(100%);
+            transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+            border-top: 2px solid var(--accent); max-height: 95vh; overflow-y: auto;
+        }
+        .ramanda-modal.is-open .modal-body { transform: translateY(0); }
+
+        .btn-close {
+            position: absolute; top: 20px; right: 20px; width: 35px; height: 35px;
+            background: rgba(255,255,255,0.05); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            color: var(--danger); cursor: pointer; z-index: 10;
+        }
+
+        /* Form Styling inside Modals */
+        .input-group { margin-bottom: 22px; }
+        .input-group label { display: block; font-size: 0.7rem; color: var(--accent); margin-bottom: 8px; font-weight: 700; letter-spacing: 1px; }
+        .input-group input, .input-group select {
+            width: 100%; padding: 16px; border-radius: 14px;
+            background: #0d1117; border: 1px solid #30363d;
+            color: white; font-size: 1rem; outline: none; transition: 0.3s;
+        }
+        .input-group input:focus { border-color: var(--accent); box-shadow: 0 0 12px rgba(157, 80, 187, 0.2); }
+
+        .btn-action {
+            width: 100%; padding: 16px; border-radius: 14px; border: none;
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            color: white; font-weight: 700; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .sub-btn {
+            background: #1c2128; padding: 25px 15px; border-radius: 20px;
+            text-align: center; cursor: pointer; border: 1px solid transparent; transition: 0.3s;
+        }
+        .sub-btn:hover { border-color: var(--accent); }
+        .sub-btn i { font-size: 1.8rem; margin-bottom: 12px; display: block; }
+        
+        .pdf-filter-box {
+            background: #0d1117; padding: 15px; border-radius: 16px; margin-bottom: 15px; border: 1px dashed #30363d;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <section id="welcome-page">
+        <div class="hero-logo"><i class="fas fa-shopping-bag"></i></div>
+        <h2 style="margin-bottom: 8px;">RAMANDA</h2>
+        <p style="color: var(--text-dim); margin-bottom: 40px;">Online Store Manager</p>
+        <button class="btn-start" onclick="initApp()">MULAI KELOLA</button>
+    </section>
+
+    <section id="main-dashboard" class="hidden">
+        <div class="header-main">
+            <h1>PANEL KONTROL RAMANDA ONLINE STORE</h1>
+            <p id="connection-status" style="color: var(--warning);"><i class="fas fa-spinner fa-spin"></i> Menghubungkan ke Server...</p>
+        </div>
+
+        <div class="menu-grid">
+            <div class="nav-card" onclick="ui.openModal('modal-mitra')">
+                <div class="nav-icon"><i class="fas fa-users-cog"></i></div>
+                <div>
+                    <h4 style="font-size: 1.1rem;">Kelola Mitra</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">Database Toko Pelanggan</p>
+                </div>
+            </div>
+
+            <div class="nav-card" onclick="ui.openModal('modal-transaksi')">
+                <div class="nav-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                <div>
+                    <h4 style="font-size: 1.1rem;">Tambah Transaksi</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">Input Utang, Bayar & Retur</p>
+                </div>
+            </div>
+
+            <div class="nav-card" onclick="ui.openHistory()">
+                <div class="nav-icon"><i class="fas fa-history"></i></div>
+                <div>
+                    <h4 style="font-size: 1.1rem;">Riwayat Transaksi</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">Laporan & Struk WhatsApp</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div id="modal-mitra" class="ramanda-modal">
+    <div class="modal-body">
+        <div class="btn-close" onclick="ui.closeModal('modal-mitra')"><i class="fas fa-times"></i></div>
+        <h3 style="margin-bottom: 25px;">Menu Mitra</h3>
+        <div class="sub-grid">
+            <div class="sub-btn" onclick="ui.openModal('modal-tambah-toko')">
+                <i class="fas fa-plus-circle" style="color: var(--success);"></i>
+                <span style="font-size: 0.85rem;">Daftar Toko</span>
+            </div>
+            <div class="sub-btn" onclick="ui.renderDeleteList()">
+                <i class="fas fa-trash-alt" style="color: var(--danger);"></i>
+                <span style="font-size: 0.85rem;">Hapus Toko</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal-tambah-toko" class="ramanda-modal">
+    <div class="modal-body">
+        <div class="btn-close" onclick="ui.closeModal('modal-tambah-toko')"><i class="fas fa-times"></i></div>
+        <h3 style="margin-bottom: 25px;">Registrasi Toko Baru</h3>
+        <form onsubmit="app.saveStore(event)">
+            <div class="input-group">
+                <label>NAMA TOKO (OTOMATIS KAPITAL)</label>
+                <input type="text" id="regNama" required oninput="this.value = this.value.toUpperCase()">
+            </div>
+            <div class="input-group">
+                <label>WHATSAPP (START WITH +62)</label>
+                <input type="text" id="regWA" value="+62" required>
+            </div>
+            <button type="submit" id="btn-save-store" class="btn-action">SIMPAN KE DATABASE</button>
+        </form>
+    </div>
+</div>
+
+<div id="modal-hapus-toko" class="ramanda-modal">
+    <div class="modal-body">
+        <div class="btn-close" onclick="ui.closeModal('modal-hapus-toko')"><i class="fas fa-times"></i></div>
+        <h3 style="margin-bottom: 20px;">Hapus Toko</h3>
+        <div id="delete-list-container" style="max-height: 350px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<div id="modal-transaksi" class="ramanda-modal">
+    <div class="modal-body">
+        <div class="btn-close" onclick="ui.closeModal('modal-transaksi')"><i class="fas fa-times"></i></div>
+        <h3 style="margin-bottom: 25px;">Tambah Transaksi</h3>
+        <div class="sub-grid">
+            <div class="sub-btn" onclick="ui.prepareTx('TAMBAH UTANG')">
+                <i class="fas fa-file-invoice-dollar" style="color: var(--danger);"></i>
+                <span style="font-size: 0.85rem;">Tambah Utang</span>
+            </div>
+            <div class="sub-btn" onclick="ui.prepareTx('BAYAR HUTANG')">
+                <i class="fas fa-hand-holding-usd" style="color: var(--success);"></i>
+                <span style="font-size: 0.85rem;">Bayar Hutang</span>
+            </div>
+            <div class="sub-btn" onclick="ui.prepareTx('RETUR')" style="grid-column: span 2;">
+                <i class="fas fa-undo" style="color: var(--warning);"></i>
+                <span style="font-size: 0.85rem;">Retur Barang</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal-form-tx" class="ramanda-modal">
+    <div class="modal-body">
+        <div class="btn-close" onclick="ui.closeModal('modal-form-tx')"><i class="fas fa-times"></i></div>
+        <h3 id="tx-label" style="margin-bottom: 25px;">Input Transaksi</h3>
+        <div class="input-group">
+            <label>PILIH TOKO</label>
+            <div style="display: flex; gap: 8px;">
+                <select id="txStore" style="flex: 1;"></select>
+                <button type="button" onclick="ui.searchStorePrompt()" style="width: 50px; border-radius: 12px; border: none; background: var(--accent); color: white;"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+        <div class="input-group">
+            <label>NOMINAL (Rp)</label>
+            <input type="text" id="txAmount" placeholder="0" oninput="ui.formatNumber(this)">
+        </div>
+        <div class="input-group">
+            <label>KETERANGAN TRANSAKSI (OPSIONAL)</label>
+            <input type="text" id="txDesc" placeholder="Contoh: Pembayaran barang lusinan baju kebaya...">
+        </div>
+        <button type="button" id="btn-save-tx" class="btn-action" onclick="app.submitTransaction()">SIMPAN TRANSAKSI</button>
+    </div>
+</div>
+
+<div id="modal-riwayat-list" class="ramanda-modal">
+    <div class="modal-body" style="height: 90vh; display: flex; flex-direction: column;">
+        <div class="btn-close" onclick="ui.closeModal('modal-riwayat-list')"><i class="fas fa-times"></i></div>
+        <h3 style="margin-bottom: 15px;">Riwayat Transaksi</h3>
+        
+        <div class="input-group" style="margin-bottom: 12px;">
+            <label>FILTER BERDASARKAN TOKO</label>
+            <select id="filterStore" onchange="ui.refreshHistoryList()"></select>
+        </div>
+
+        <div class="pdf-filter-box">
+            <label style="display:block; font-size:0.65rem; color:var(--warning); font-weight:700; margin-bottom:8px; letter-spacing:1px;">EKSPOR LAPORAN KEUANGAN (PDF)</label>
+            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <select id="pdfTimeRange" style="padding: 10px; font-size: 0.85rem; border-radius: 10px; flex: 1;">
+                    <option value="hari">Hari Ini</option>
+                    <option value="minggu">Minggu Ini</option>
+                    <option value="bulan" selected>Bulan Ini</option>
+                    <option value="tahun">Tahun Ini</option>
+                </select>
+                <button type="button" onclick="app.exportFinancialPDF()" style="background: linear-gradient(45deg, #e52d27, #b31010); color: white; border: none; padding: 0 15px; border-radius: 10px; font-weight: bold; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-file-pdf"></i> CETAK
+                </button>
+            </div>
+        </div>
+
+        <div id="history-content" style="flex: 1; overflow-y: auto; padding-bottom: 20px;"></div>
+    </div>
+</div>
+
+<div id="modal-detail" class="ramanda-modal">
+    <div class="modal-body">
+        <div class="btn-close" onclick="ui.closeModal('modal-detail')"><i class="fas fa-times"></i></div>
+        <h3 style="margin-bottom: 20px; color: var(--accent);">Detail Transaksi</h3>
+        <div id="detail-box" style="background: #0d1117; padding: 20px; border-radius: 18px; line-height: 1.8; font-size: 0.9rem; border: 1px dashed #30363d; color: #e6edf3;"></div>
+        <button type="button" id="btnSendWA" class="btn-action" style="margin-top: 25px; background: #25D366;">
+            <i class="fab fa-whatsapp"></i> KIRIM KE WHATSAPP
+        </button>
+    </div>
+</div>
+<script>
+    // Deklarasi Objek Global Sejac Awal Mencegah Error ReferenceError
+    if (typeof window.app === 'undefined') window.app = { stores: [], transactions: [] };
+    if (typeof window.ui === 'undefined') window.ui = {};
+
+    // 1. Konfigurasi Firebase Pak Tota Terkalibrasi URL Asia Tenggara
+    const firebaseConfig = {
+      apiKey: "AIzaSyADd48anBN1AMNBIi-YyxeVv-uLNuD6TjE",
+      authDomain: "transaksi-781e0.firebaseapp.com",
+      projectId: "transaksi-781e0",
+      storageBucket: "transaksi-781e0.firebasestorage.app",
+      messagingSenderId: "407886578614",
+      appId: "1:407886578614:web:5c72af92295ae392f33717",
+      databaseURL: "https://transaksi-781e0-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    };
+
+    // 2. Inisialisasi Jalur Koneksi Firebase SDK
+    let db;
+    try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+    } catch (error) {
+        alert("Gagal Terhubung ke Firebase SDK: " + error.message);
+    }
+
+    // State Management Pengendali Utama Koneksi Cloud
+    let isFirebaseReady = false;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        // Cek status welcome page secara lokal di memory browser
+        if (localStorage.getItem('ramanda_active') === 'true') {
+            document.getElementById('welcome-page').classList.add('hidden');
+            document.getElementById('main-dashboard').classList.remove('hidden');
+        }
+        // Jalankan pemantauan sinkronisasi data cloud secara realtime
+        app.loadRealtimeData();
+    });
+
+    function initApp() {
+        localStorage.setItem('ramanda_active', 'true');
+        document.getElementById('welcome-page').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('welcome-page').classList.add('hidden');
+            document.getElementById('main-dashboard').classList.remove('hidden');
+        }, 300);
+    }
+
+    // Mengambil & Memantau Sinkronisasi Data dari Firebase secara Realtime
+    app.loadRealtimeData = function() {
+        if (!db) return;
+
+        db.ref('ramanda_stores').on('value', (snapshot) => {
+            const data = snapshot.val();
+            app.stores = data ? Object.values(data) : [];
+            
+            isFirebaseReady = true;
+            const statusEl = document.getElementById('connection-status');
+            if (statusEl) {
+                statusEl.style.color = "var(--success)";
+                statusEl.innerHTML = "<i class=\"fas fa-check-circle\"></i> Terhubung";
+            }
+        }, (error) => alert("Peringatan Gagal Sinkronisasi Cloud (Data Mitra): " + error.message));
+
+        db.ref('ramanda_trans').on('value', (snapshot) => {
+            const data = snapshot.val();
+            app.transactions = data ? Object.values(data).sort((a, b) => b.id - a.id) : [];
+        }, (error) => alert("Peringatan Gagal Sinkronisasi Cloud (Data Transaksi): " + error.message));
+    };
+
+    // Registrasi Toko Baru ke Firebase Cloud
+    app.saveStore = function(e) {
+        e.preventDefault();
+        if (!isFirebaseReady) return alert("Sistem sedang Menyambung ke Server");
+
+        const nama = document.getElementById('regNama').value.trim();
+        const wa = document.getElementById('regWA').value.trim();
+
+        if (!wa.startsWith('+62')) return alert("Gunakan format internasional nomor WhatsApp (+62)");
+
+        const btnSave = document.getElementById('btn-save-store');
+        btnSave.disabled = true;
+        btnSave.innerText = "PROSES MENYIMPAN...";
+
+        const newStoreId = Date.now();
+        const newStore = { id: newStoreId, nama: nama, wa: wa, saldo: 0 };
+        
+        db.ref('ramanda_stores/' + newStoreId).set(newStore)
+        .then(() => {
+            alert("SUKSES: Toko " + nama + " berhasil tersimpan ");
+            e.target.reset();
+            document.getElementById('regWA').value = "+62";
+            ui.closeModal('modal-tambah-toko');
+        })
+        .catch(err => alert("PROSES GAGAL: " + err.message))
+        .finally(() => {
+            btnSave.disabled = false;
+            btnSave.innerText = "SIMPAN KE DATABASE";
+        });
+    };
+
+    // Sinkronisasi Bawaan Agar Fungsi Lama Tidak Error
+    app.sync = function() {};
+</script>
+<script>
+    // Penanda tipe transaksi aktif (+ / -)
+    let currentTxType = '';
+
+    // PROSES INPUT TRANSAKSI BARU LANGSUNG KE FIREBASE CLOUD (DENGAN KETERANGAN)
+    app.submitTransaction = async function() {
+        if (!isFirebaseReady) return alert("Sistem belum siap. Mohon tunggu sinkronisasi data Server...");
+
+        const storeId = document.getElementById("txStore").value;
+        const amountInput = document.getElementById("txAmount").value.replace(/\./g, "");
+        const amount = parseInt(amountInput);
+        const desc = document.getElementById("txDesc").value.trim() || "-";
+
+        if (!storeId || isNaN(amount)) {
+            return alert("Gagal memproses: Mohon pilih mitra toko dan masukkan nominal transaksi!");
+        }
+
+        const sIdx = app.stores.findIndex(s => s.id == storeId);
+        if (sIdx === -1) return alert("Data toko tidak ditemukan di database!");
+
+        const btnSave = document.getElementById("btn-save-tx");
+        btnSave.disabled = true; 
+        btnSave.innerText = "PROSES MENYIMPAN TRANSAKSI...";
+
+        const waktu = getFormattedDate();
+        let saldoBaru = app.stores[sIdx].saldo;
+
+        if (currentTxType === "TAMBAH UTANG") {
+            saldoBaru += amount;
+        } else {
+            saldoBaru -= amount;
+        }
+
+        const txId = Date.now();
+        const newTx = {
+            id: txId,
+            storeId: storeId,
+            storeName: app.stores[sIdx].nama,
+            storeWA: app.stores[sIdx].wa,
+            type: currentTxType,
+            nominal: amount,
+            keterangan: desc,
+            waktu: waktu,
+            sisa: saldoBaru
+        };
+
+        try {
+            await db.ref("ramanda_trans/" + txId).set(newTx);
+            await db.ref("ramanda_stores/" + storeId + "/saldo").set(saldoBaru);
+
+            alert("SUKSES: Transaksi berhasil disimpan ke Server!");
+            
+            document.getElementById("txAmount").value = "";
+            document.getElementById("txDesc").value = "";
+            ui.closeModal("modal-form-tx");
+            ui.closeModal("modal-transaksi");
+        } catch (err) {
+            alert("PROSES GAGAL: Keterangan error: " + err.message);
+        } finally {
+            btnSave.disabled = false;
+            btnSave.innerText = "SIMPAN TRANSAKSI";
+        }
+    };
+
+    // ===================================================
+    // LOGIKA ANTARMUKA UI HANDLERS & FORMATTER RIWAYAT
+    // ===================================================
+    const formatIDR = (n) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    const pad = (n) => n < 10 ? "0" + n : n;
+    
+    const getFormattedDate = () => {
+        const now = new Date();
+        const Y = now.getFullYear();
+        const M = pad(now.getMonth() + 1);
+        const D = pad(now.getDate());
+        const h = pad(now.getHours());
+        const m = pad(now.getMinutes());
+        const s = pad(now.getSeconds());
+        return Y + "-" + M + "-" + D + " " + h + ":" + m + ":" + s;
+    };
+
+    ui.openModal = function(id) { document.getElementById(id).classList.add("is-open"); };
+    ui.closeModal = function(id) { document.getElementById(id).classList.remove("is-open"); };
+    
+    ui.formatNumber = function(el) {
+        let val = el.value.replace(/\D/g, "");
+        el.value = val.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    };
+
+    ui.renderDeleteList = function() {
+        const container = document.getElementById("delete-list-container");
+        container.innerHTML = "";
+        if (app.stores.length === 0) container.innerHTML = "<p style=\"text-align:center; opacity:0.5;\">Belum ada data mitra.</p>";
+
+        app.stores.forEach(s => {
+            const div = document.createElement("div");
+            div.className = "nav-card"; div.style.marginBottom = "12px";
+            div.innerHTML = "<div style=\"flex:1\"><b>" + s.nama + "</b></div>" +
+                            "<i class=\"fas fa-trash\" style=\"color:var(--danger); padding:10px; cursor:pointer;\" onclick=\"ui.confirmDelete(" + s.id + ")\"></i>";
+            container.appendChild(div);
+        });
+        this.openModal("modal-hapus-toko");
+    };
+
+    ui.confirmDelete = function(id) {
+        if (!isFirebaseReady) return alert("Sistem belum siap terhubung ke Server Cloud.");
+        const targetStore = app.stores.find(s => s.id == id);
+        if (confirm("PERINGATAN: Menghapus toko \"" + targetStore.nama + "\" akan menghapus semua riwayat transaksi terkait secara permanen dari Server!")) {
+            db.ref("ramanda_stores/" + id).remove().then(() => {
+                app.transactions.forEach(t => { if (t.storeId == id) db.ref("ramanda_trans/" + t.id).remove(); });
+                alert("SUKSES: Data toko beserta riwayatnya berhasil dihapus bersih dari Server.");
+                this.closeModal("modal-hapus-toko");
+            }).catch(err => alert("Proses hapus gagal: " + err.message));
+        }
+    };
+
+    ui.prepareTx = function(type) {
+        currentTxType = type;
+        document.getElementById("tx-label").innerText = "Form " + type;
+        const sel = document.getElementById("txStore");
+        sel.innerHTML = "<option value=\"\">-- Pilih Toko --</option>";
+        
+        [...app.stores].sort((a,b) => a.nama.localeCompare(b.nama)).forEach(s => {
+            sel.innerHTML += "<option value=\"" + s.id + "\">" + s.nama + "</option>";
+        });
+        this.openModal("modal-form-tx");
+    };
+
+    ui.searchStorePrompt = function() {
+        const key = prompt("Cari Nama Toko:").toUpperCase();
+        if (!key) return;
+        const sel = document.getElementById("txStore");
+        for (let i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].text.includes(key)) { sel.selectedIndex = i; break; }
+        }
+    };
+
+    ui.openHistory = function() {
+        const f = document.getElementById("filterStore");
+        f.innerHTML = "<option value=\"ALL\">SEMUA TRANSAKSI</option>";
+        
+        [...app.stores].sort((a,b) => a.nama.localeCompare(b.nama)).forEach(s => {
+            f.innerHTML += "<option value=\"" + s.id + "\">" + s.nama + "</option>";
+        });
+        
+        this.refreshHistoryList();
+        this.openModal("modal-riwayat-list");
+    };
+
+    ui.refreshHistoryList = function() {
+        const filterId = document.getElementById("filterStore").value;
+        const container = document.getElementById("history-content");
+        container.innerHTML = "";
+
+        const filtered = filterId === "ALL" ? app.transactions : app.transactions.filter(t => t.storeId == filterId);
+        if (filtered.length === 0) {
+            container.innerHTML = "<p style=\"text-align:center; margin-top:20px; opacity:0.5;\">Belum ada riwayat transaksi.</p>";
+            return;
+        }
+
+        filtered.forEach(tx => {
+            const card = document.createElement("div");
+            card.className = "nav-card"; card.style.padding = "18px"; card.style.marginBottom = "12px";
+            card.onclick = () => ui.showDetail(tx);
+            const color = tx.type === "TAMBAH UTANG" ? "var(--danger)" : "var(--success)";
+            card.innerHTML = "<div style=\"flex:1\">" +
+                                "<div style=\"font-size:0.65rem; color:var(--text-dim); margin-bottom:4px;\">" + tx.waktu + "</div>" +
+                                "<div style=\"font-weight:700; font-size:0.95rem;\">" + tx.storeName + "</div>" +
+                                "<div style=\"font-size:0.75rem; color:var(--text-dim); margin-top:5px;\"><i class=\"fas fa-comment-dots\"></i> " + (tx.keterangan || "-") + "</div>" +
+                             "</div>" +
+                             "<div style=\"text-align:right\">" +
+                                "<div style=\"color:" + color + "; font-weight:bold; font-size:0.75rem;\">" + tx.type + "</div>" +
+                                "<div style=\"font-size:0.9rem; font-weight:600;\">Rp " + formatIDR(tx.nominal) + "</div>" +
+                             "</div>";
+            container.appendChild(card);
+        });
+    };
+
+    ui.showDetail = function(tx) {
+        const box = document.getElementById("detail-box");
+        box.innerHTML = "<p><strong>Nama Toko:</strong> " + tx.storeName + "</p>" +
+                        "<p><strong>Jenis Transaksi:</strong> " + tx.type + "</p>" +
+                        "<p><strong>Nominal:</strong> Rp " + formatIDR(tx.nominal) + "</p>" +
+                        "<p><strong>Keterangan:</strong> " + (tx.keterangan || "-") + "</p>" +
+                        "<p><strong>Waktu:</strong> " + tx.waktu + "</p>" +
+                        "<hr style=\"border:none; border-top:1px dashed #333; margin:12px 0;\">" +
+                        "<p style=\"color:var(--accent-light); font-weight:bold; font-size:1rem;\">Sisa Hutang: Rp " + formatIDR(tx.sisa) + "</p>";
+
+        document.getElementById("btnSendWA").onclick = () => {
+            const msgArr = [
+                "Halo, Berikut Rincian Transaksi Terbaru Ramanda Online Store:",
+                "",
+                "Nama Toko: " + tx.storeName,
+                "Jenis transaksi: " + tx.type,
+                "Nominal: Rp " + formatIDR(tx.nominal),
+                "Keterangan: " + (tx.keterangan || "-"),
+                "Waktu: " + tx.waktu,
+                "Sisa Hutang: Rp " + formatIDR(tx.sisa),
+                "",
+                "Terima Kasih"
+            ];
+            window.open("https://wa.me/" + tx.storeWA.replace("+", "") + "?text=" + encodeURIComponent(msgArr.join("\n")), "_blank");
+        };
+        this.openModal("modal-detail");
+    };
+
+    // ====================================================================
+    // MODUL UPDATE: REKAPITULASI EXPORT PDF LANDSCAPE (SUPER TAJAM & BOLD)
+    // ====================================================================
+    app.exportFinancialPDF = function() {
+        if (!isFirebaseReady) return alert("Sistem belum siap. Silakan tunggu data cloud selesai dimuat...");
+        
+        const filterId = document.getElementById("filterStore").value;
+        const timeRange = document.getElementById("pdfTimeRange").value;
+        
+        let pdfData = filterId === "ALL" ? [...app.transactions] : app.transactions.filter(t => t.storeId == filterId);
+        
+        const sekarang = new Date();
+        const hariIniStr = sekarang.toISOString().split("T")[0];
+        
+        pdfData = pdfData.filter(tx => {
+            if (!tx.waktu) return false;
+            const tDate = new Date(tx.waktu.split(" ")[0]);
+            
+            if (timeRange === "hari") return tx.waktu.startsWith(hariIniStr);
+            else if (timeRange === "minggu") {
+                const satuMingguLalu = new Date(); satuMingguLalu.setDate(sekarang.getDate() - 7);
+                return tDate >= satuMingguLalu && tDate <= sekarang;
+            } else if (timeRange === "bulan") {
+                return tDate.getMonth() === sekarang.getMonth() && tDate.getFullYear() === sekarang.getFullYear();
+            } else if (timeRange === "tahun") return tDate.getFullYear() === sekarang.getFullYear();
+            return true;
+        });
+
+        if (pdfData.length === 0) return alert("Tidak ada data transaksi pada rentang waktu yang dipilih!");
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF("l", "mm", "a4");
+        
+        // Header Banner Atas - Hitung Kontras Sangat Tinggi (Sengaja Dibuat Bold)
+        doc.setFillColor(0, 0, 0); 
+        doc.rect(0, 0, 297, 45, "F");
+        
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("Helvetica", "bold");
+        doc.setFontSize(26);
+        doc.text("RAMANDA ONLINE STORE", 15, 22);
+        
+        doc.setFont("Helvetica", "bold");
+        doc.setFontSize(12);
+        doc.setTextColor(200, 200, 255); 
+        doc.text("LAPORAN KEUANGAN & REKAPITULASI CATATAN HUTANG MITRA TOKO", 15, 31);
+        doc.setFontSize(10);
+        doc.setTextColor(220, 220, 220);
+        doc.text("Tanggal Cetak Dokumen: " + getFormattedDate(), 15, 39);
+
+        // Kriteria Parameter - Menggunakan Font Bold Hitam Pekat
+        doc.setFontSize(13);
+        doc.setTextColor(0, 0, 0);
+        doc.setFont("Helvetica", "bold");
+        doc.text("PARAMETER LAPORAN KEUANGAN:", 15, 56);
+        
+        doc.setFont("Helvetica", "bold");
+        doc.setFontSize(11);
+        const namaTokoTerpilih = filterId === "ALL" ? "SEMUA MITRA TOKO" : pdfData[0].storeName;
+        doc.text("• Nama Mitra Toko  : " + namaTokoTerpilih, 15, 64);
+        doc.text("• Periode Rentang  : " + timeRange.toUpperCase() + " INI", 15, 71);
+
+        const tableRows = [];
+        let totalUtang = 0;
+        let totalBayarRetur = 0;
+        const sortedPdfData = [...pdfData].reverse();
+
+        sortedPdfData.forEach((tx, index) => {
+            if (tx.type === "TAMBAH UTANG") totalUtang += tx.nominal;
+            else totalBayarRetur += tx.nominal;
+
+            tableRows.push([
+                index + 1,
+                tx.waktu,
+                tx.storeName,
+                tx.type,
+                tx.keterangan || "-",
+                "Rp " + formatIDR(tx.nominal),
+                "Rp " + formatIDR(tx.sisa)
+            ]);
+        });
+
+        const totalSaldoAkhir = totalUtang - totalBayarRetur;
+
+        // Cetak Tabel Struktural dengan Huruf yang Sangat Jelas dan Tebal (Bold)
+        doc.autoTable({
+            startY: 78,
+            head: [["No", "Waktu Transaksi", "Nama Toko / Mitra", "Jenis Transaksi", "Keterangan Catatan", "Nominal", "Sisa Hutang Akhir"]],
+            body: tableRows,
+            theme: "grid",
+            headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], fontStyle: "bold", font: "Helvetica", fontSize: 10, halign: "center" },
+            styles: { fontSize: 10, fontStyle: "bold", font: "Helvetica", textColor: [0, 0, 0], cellPadding: 5, lineWidth: 0.3, drawColor: [0, 0, 0] },
+            alternateRowStyles: { fillColor: [240, 240, 240] },
+            columnStyles: {
+                0: { cellWidth: 12, halign: "center" },
+                1: { cellWidth: 40 },
+                2: { cellWidth: 45 },
+                3: { cellWidth: 35, halign: "center" },
+                4: { cellWidth: 65 }, 
+                5: { cellWidth: 35, halign: "right" },
+                6: { cellWidth: 35, halign: "right" }
+            },
+            didDrawPage: function (data) {
+                let finalY = data.cursor.y + 15;
+                if (finalY > 180) { doc.addPage(); finalY = 20; }
+                
+                // Box Kotak Rekapitulasi - Outline Hitam Tebal & Font Bold Ukuran Besar
+                doc.setFillColor(255, 255, 255);
+                doc.setDrawColor(0, 0, 0);
+                doc.setLineWidth(0.5);
+                doc.roundedRect(14, finalY, 268, 38, 2, 2, "FD");
+
+                doc.setFont("Helvetica", "bold");
+                doc.setFontSize(12);
+                doc.setTextColor(0, 0, 0);
+                doc.text("REKAPITULASI TOTAL FINANSIAL UTUH:", 20, finalY + 10);
+
+                doc.setFont("Helvetica", "bold");
+                doc.setFontSize(11);
+                doc.text("Total Penambahan Utang (+)  : Rp " + formatIDR(totalUtang), 20, finalY + 20);
+                doc.text("Total Pembayaran / Retur (-) : Rp " + formatIDR(totalBayarRetur), 20, finalY + 30);
+                
+                doc.setFont("Helvetica", "bold");
+                doc.setFontSize(13);
+                // Kontras Tinggi: Positif Merah Pekat, Negatif Hijau Pekat
+                if (totalSaldoAkhir > 0) doc.setTextColor(150, 0, 0); else doc.setTextColor(0, 100, 0);
+                doc.text("AKUMULASI BALANCE HUTANG AKHIR : Rp " + formatIDR(totalSaldoAkhir), 140, finalY + 25);
+            }
+        });
+
+        const namaFileStr = "Laporan_Keuangan_Ramanda_" + timeRange + "_" + namaTokoTerpilih.replace(/\s+/g, "_") + ".pdf";
+        doc.save(namaFileStr);
+    };
+    
+    
+    
+</script>
+</div>
+<script>
+    // ====================================================================
+    // SCRIPT SUNTIKAN FINAL: PERBAIKAN REKAPITULASI TOTAL & RENTANG WAKTU
+    // ====================================================================
+    app.exportFinancialPDF = function() {
+        if (!isFirebaseReady) return alert("Sistem belum siap. Silakan tunggu data cloud selesai dimuat...");
+        
+        const filterId = document.getElementById("filterStore").value;
+        const timeRange = document.getElementById("pdfTimeRange").value;
+        
+        // 1. Ambil data dasar berdasarkan filter Toko
+        let baseData = filterId === "ALL" ? [...app.transactions] : app.transactions.filter(t => t.storeId == filterId);
+        if (baseData.length === 0) return alert("Tidak ada data transaksi untuk toko yang dipilih!");
+
+        // 2. HITUNG TOTAL KESELURUHAN (Sifatnya Kumulatif Absolut, Tidak Terpengaruh Filter Waktu)
+        let totalUtangGlobal = 0;
+        let totalBayarGlobal = 0;
+        let totalReturGlobal = 0;
+
+        baseData.forEach(tx => {
+            if (tx.type === "TAMBAH UTANG") {
+                totalUtangGlobal += tx.nominal;
+            } else if (tx.type === "BAYAR HUTANG") {
+                totalBayarGlobal += tx.nominal;
+            } else if (tx.type === "RETUR") {
+                totalReturGlobal += tx.nominal;
+            }
+        });
+        let totalSaldoAkhirGlobal = totalUtangGlobal - (totalBayarGlobal + totalReturGlobal);
+
+        // 3. PROSES FILTER RENTANG WAKTU DINAMIS UNTUK DATA YANG DITAMPILKAN DI TABEL
+        const sekarang = new Date();
+        
+        let pdfData = baseData.filter(tx => {
+            if (!tx.waktu) return false;
+            const tDate = new Date(tx.waktu.replace(/-/g, "/")); // Amankan parsing format tanggal YYYY-MM-DD
+            
+            if (timeRange === "hari") {
+                const hariIniStr = sekarang.toISOString().split("T")[0];
+                return tx.waktu.startsWith(hariIniStr);
+            } else if (timeRange === "minggu") {
+                const batasMinggu = new Date();
+                batasMinggu.setDate(sekarang.getDate() - 7);
+                return tDate >= batasMinggu && tDate <= sekarang;
+            } else if (timeRange === "bulan") {
+                const batasBulan = new Date();
+                batasBulan.setDate(sekarang.getDate() - 30);
+                return tDate >= batasBulan && tDate <= sekarang;
+            } else if (timeRange === "tahun") {
+                const batasTahun = new Date();
+                batasTahun.setDate(sekarang.getDate() - 365);
+                return tDate >= batasTahun && tDate <= sekarang;
+            }
+            return true;
+        });
+
+        if (pdfData.length === 0) return alert("Tidak ada data transaksi pada rentang waktu filter ini!");
+
+        // 4. SUSUN BARIS TABEL
+        const tableRows = [];
+        const sortedPdfData = [...pdfData].reverse(); // Urutan kronologis dari lama ke baru
+
+        sortedPdfData.forEach((tx, index) => {
+            // Mapping tipe transaksi ke bahasa baku di dalam tabel
+            let tipeBaku = tx.type;
+            if (tx.type === "TAMBAH UTANG") tipeBaku = "TAMBAH UTANG";
+            if (tx.type === "BAYAR HUTANG") tipeBaku = "PEMBAYARAN UTANG";
+            if (tx.type === "RETUR") tipeBaku = "RETUR BARANG";
+
+            tableRows.push([
+                index + 1,
+                tx.waktu,
+                tx.storeName,
+                tipeBaku,
+                tx.keterangan || "-",
+                "Rp " + formatIDR(tx.nominal),
+                "Rp " + formatIDR(tx.sisa)
+            ]);
+        });
+
+        const { jsPDF } = window.jspdf;
+        const targetWidth = 297; // Lebar standar kertas A4 Landscape (mm)
+        
+        // 5. KONFIGURASI STRUKTUR TABEL & FOOTER REKAPITULASI AKHIR (BAKU & TERPISAH)
+        const tableConfig = {
+            startY: 78,
+            margin: { top: 15, bottom: 15, left: 15, right: 15 }, 
+            head: [["No", "Waktu Transaksi", "Nama Toko / Mitra", "Jenis Transaksi", "Keterangan Catatan", "Nominal", "Sisa Utang"]],
+            body: tableRows,
+            foot: [
+                [
+                    { content: "TOTAL PENAMBAHAN UTANG KESELURUHAN (+)", colSpan: 5, styles: { halign: "right", fillColor: [245, 245, 245], textColor: [0, 0, 0] } },
+                    { content: "Rp " + formatIDR(totalUtangGlobal), colSpan: 2, styles: { halign: "right", fillColor: [245, 245, 245], textColor: [180, 0, 0] } }
+                ],
+                [
+                    { content: "TOTAL PEMBAYARAN KESELURUHAN (-)", colSpan: 5, styles: { halign: "right", fillColor: [245, 245, 245], textColor: [0, 0, 0] } },
+                    { content: "Rp " + formatIDR(totalBayarGlobal), colSpan: 2, styles: { halign: "right", fillColor: [245, 245, 245], textColor: [0, 120, 0] } }
+                ],
+                [
+                    { content: "TOTAL RETUR  KESELURUHAN (-)", colSpan: 5, styles: { halign: "right", fillColor: [245, 245, 245], textColor: [0, 0, 0] } },
+                    { content: "Rp " + formatIDR(totalReturGlobal), colSpan: 2, styles: { halign: "right", fillColor: [245, 245, 245], textColor: [120, 120, 0] } }
+                ],
+                [
+                    { content: "AKUMULASI JUMLAH HUTANG AKHIR ", colSpan: 5, styles: { halign: "right", fillColor: [15, 15, 15], textColor: [255, 255, 255], fontSize: 11 } },
+                    { content: "Rp " + formatIDR(totalSaldoAkhirGlobal), colSpan: 2, styles: { halign: "right", fillColor: [15, 15, 15], textColor: [255, 215, 0], fontSize: 11 } }
+                ]
+            ],
+            theme: "grid",
+            showHead: "firstPage",
+            showFoot: "lastPage", 
+            headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], fontStyle: "bold", font: "Helvetica", fontSize: 10, halign: "center" },
+            styles: { fontSize: 9, fontStyle: "bold", font: "Helvetica", textColor: [0, 0, 0], cellPadding: 4, lineWidth: 0.2, drawColor: [0, 0, 0] },
+            alternateRowStyles: { fillColor: [252, 252, 252] },
+            footStyles: { fontStyle: "bold", font: "Helvetica", lineWidth: 0.2, drawColor: [0, 0, 0] },
+            columnStyles: {
+                0: { cellWidth: 12, halign: "center" },
+                1: { cellWidth: 38 },
+                2: { cellWidth: 45 },
+                3: { cellWidth: 38, halign: "center" },
+                4: { cellWidth: 64 }, 
+                5: { cellWidth: 35, halign: "right" },
+                6: { cellWidth: 35, halign: "right" }
+            }
+        };
+
+        // 6. ENGINE UKUR TINGGI DINAMIS (ANTI OVERFLOW / POTONG DOKUMEN)
+        const dummyDoc = new jsPDF({ orientation: "p", unit: "mm", format: [targetWidth, 6000] });
+        dummyDoc.autoTable(tableConfig);
+        let finalHeight = dummyDoc.lastAutoTable.finalY + 20;
+
+        // Pastikan tinggi dokumen proporsional aman minimum seukuran kertas landscape normal
+        if (finalHeight < 210) finalHeight = 210;
+
+        const doc = new jsPDF({
+            orientation: targetWidth > finalHeight ? "l" : "p",
+            unit: "mm",
+            format: [targetWidth, finalHeight]
+        });
+        
+        // Desain Atas Dokumen (Header Banner)
+        doc.setFillColor(0, 0, 0); 
+        doc.rect(0, 0, targetWidth, 45, "F");
+        
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("Helvetica", "bold");
+        doc.setFontSize(24);
+        doc.text("RAMANDA ONLINE STORE", 15, 22);
+        doc.setFontSize(11);
+        doc.setTextColor(200, 200, 255); 
+        doc.text("LAPORAN KEUANGAN & REKAPITULASI CATATAN HUTANG MITRA TOKO", 15, 31);
+        doc.setFontSize(9);
+        doc.setTextColor(220, 220, 220);
+        doc.text("Tanggal Cetak Laporan: " + getFormattedDate(), 15, 39);
+
+        // Informasi Filter Batasan Parameter Laporan
+        doc.setFontSize(12);
+        doc.setTextColor(0, 0, 0);
+        doc.setFont("Helvetica", "bold");
+        doc.text("PARAMETER FILTER DOKUMEN:", 15, 56);
+        doc.setFontSize(10);
+        const namaTokoTerpilih = filterId === "ALL" ? "SEMUA MITRA TOKO" : pdfData[0].storeName;
+        doc.text("• Nama Mitra / Toko : " + namaTokoTerpilih, 15, 64);
+        
+        let teksPeriode = "TERBARU (7 HARI TERAKHIR)";
+        if (timeRange === "hari") teksPeriode = "HARI INI (BERJALAN)";
+        if (timeRange === "bulan") teksPeriode = "DINAMIS (30 HARI TERAKHIR)";
+        if (timeRange === "tahun") teksPeriode = "DINAMIS (365 HARI TERAKHIR)";
+        doc.text("• Periode Data Tabel : " + teksPeriode, 15, 71);
+
+        // Cetak Tabel Data Utama & Hasil Perhitungan Akhir Global ke Canvas PDF
+        doc.autoTable(tableConfig);
+
+        // Unduh File Dokumen
+        const namaFileStr = "Laporan_Keuangan_Ramanda_" + timeRange + "_" + namaTokoTerpilih.replace(/\s+/g, "_") + ".pdf";
+        doc.save(namaFileStr);
+    };
+</script>
+
+
+</body>
+</html>
